@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InfoSec — Phone Number OSINT BY Parikshit </title>
+  <meta name="description" content="Advanced OSINT phone intelligence extraction and analysis dashboard">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <!-- ═══════ SIDEBAR ═══════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">🛡</div>
+      <div>
+        <h1>InfoSec</h1>
+        <span>NuM Info</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Navigation</div>
+      <button class="nav-item active" onclick="showDashboard()">
+        <span class="nav-icon">🔍</span> Search & Extract
+      </button>
+      <button class="nav-item" onclick="toggleHistory()">
+        <span class="nav-icon">📜</span> Search History
+      </button>
+
+      <div class="nav-section-label">Data</div>
+      <button class="nav-item" onclick="toggleExport()">
+        <span class="nav-icon">📤</span> Export Records
+        <div class="export-wrap" style="position:relative;margin-left:auto;">
+          <div class="export-menu" id="exportMenu">
+            <button onclick="event.stopPropagation();exportCSV()">📄 Export as CSV</button>
+            <button onclick="event.stopPropagation();exportJSON()">📦 Export as JSON</button>
+          </div>
+        </div>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="theme-toggle" onclick="toggleTheme()">
+        <span>🌙</span>
+        <span id="themeLabel">Dark Mode</span>
+        <div class="toggle-track">
+          <div class="toggle-thumb"></div>
+        </div>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ═══════ MAIN CONTENT ═══════ -->
+  <div class="main-content">
+
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <div>
+          <div class="topbar-title">Intelligence Dashboard</div>
+          <div class="topbar-subtitle">Real-time phone number OSINT extraction</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="topbar-btn" onclick="toggleHistory()">
+          📜 History
+        </button>
+        <div class="export-wrap">
+          <button class="topbar-btn primary" onclick="toggleExport()">📤 Export</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="page-content">
+
+      <!-- Search -->
+      <section class="search-section" aria-label="Phone number search">
+        <div class="search-box">
+          <input type="tel" id="phoneInput" class="search-input" placeholder="Enter phone number (e.g. 9098983066)"
+            maxlength="15" autocomplete="off" aria-label="Phone number input">
+          <button id="searchBtn" class="search-btn" onclick="doSearch()">
+            <span class="spinner"></span>
+            <span class="btn-text">Extract</span>
+          </button>
+        </div>
+        <div id="errorMsg" class="error-msg"></div>
+      </section>
+
+      <!-- ═══════ DASHBOARD ═══════ -->
+      <div id="dashboard" class="dashboard">
+
+        <!-- Stats Row -->
+        <div class="stats-grid">
+          <div class="stat-card" style="animation-delay:0s">
+            <div class="stat-icon amber">📋</div>
+            <div class="stat-value" id="statRecords">0</div>
+            <div class="stat-label">Records Found</div>
+          </div>
+          <div class="stat-card" style="animation-delay:0.1s">
+            <div class="stat-icon green">✅</div>
+            <div class="stat-value" id="statFields">0/8</div>
+            <div class="stat-label">Fields Available</div>
+          </div>
+          <div class="stat-card" style="animation-delay:0.2s">
+            <div class="stat-icon cyan">📡</div>
+            <div class="stat-value" id="statCircle">—</div>
+            <div class="stat-label">Telecom Circle</div>
+          </div>
+          <div class="stat-card" style="animation-delay:0.3s">
+            <div class="stat-icon purple">📍</div>
+            <div class="stat-value" id="statState">—</div>
+            <div class="stat-label">State / Region</div>
+          </div>
+        </div>
+
+        <!-- Row 1: Identity + Phone + Address -->
+        <div class="dash-grid triple">
+          <!-- Identity Card -->
+          <div class="card" style="animation-delay:0.15s">
+            <div class="card-head">
+              <div class="card-head-icon amber">👤</div>
+              <div class="card-head-text">
+                <h3>Identity</h3>
+                <p>Personal information</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="data-row"><span class="data-key">Full Name</span><span class="data-val" id="idName">—</span>
+              </div>
+              <div class="data-row"><span class="data-key">Father's Name</span><span class="data-val"
+                  id="idFather">—</span></div>
+              <div class="data-row"><span class="data-key">Email</span><span class="data-val" id="idEmail">—</span>
+              </div>
+              <div class="data-row"><span class="data-key">ID Number</span><span class="data-val mono"
+                  id="idNumber">—</span></div>
+            </div>
+          </div>
+
+          <!-- Phone Card -->
+          <div class="card" style="animation-delay:0.25s">
+            <div class="card-head">
+              <div class="card-head-icon green">📱</div>
+              <div class="card-head-text">
+                <h3>Phone & Telecom</h3>
+                <p>Contact details</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="data-row">
+                <span class="data-key">Primary Mobile</span>
+                <span class="data-val mono accent" id="phMobile">—</span>
+                <button class="copy-btn"
+                  onclick="copyText(document.getElementById('phMobile').textContent)">Copy</button>
+              </div>
+              <div class="data-row">
+                <span class="data-key">Alt Number</span>
+                <span class="data-val mono" id="phAlt">—</span>
+                <button class="copy-btn" onclick="copyText(document.getElementById('phAlt').textContent)">Copy</button>
+              </div>
+              <div class="data-row">
+                <span class="data-key">Circle</span>
+                <span class="data-val"><span class="tag cyan" id="phCircle">—</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Address Card -->
+          <div class="card" style="animation-delay:0.35s">
+            <div class="card-head">
+              <div class="card-head-icon purple">🏠</div>
+              <div class="card-head-text">
+                <h3>Address</h3>
+                <p>Parsed location data</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="data-row"><span class="data-key">Relation</span><span class="data-val"
+                  id="addrRelation">—</span></div>
+              <div class="data-row"><span class="data-key">Area</span><span class="data-val" id="addrArea">—</span>
+              </div>
+              <div class="data-row"><span class="data-key">Locality</span><span class="data-val"
+                  id="addrLocality">—</span></div>
+              <div class="data-row"><span class="data-key">City</span><span class="data-val" id="addrCity">—</span>
+              </div>
+              <div class="data-row"><span class="data-key">District</span><span class="data-val"
+                  id="addrDistrict">—</span></div>
+              <div class="data-row"><span class="data-key">State</span><span class="data-val"><span class="tag purple"
+                    id="addrState">—</span></span></div>
+              <div class="data-row"><span class="data-key">PIN Code</span><span class="data-val mono"
+                  id="addrPin">—</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Map + Charts -->
+        <div class="dash-grid triple">
+          <!-- Map -->
+          <div class="card" style="animation-delay:0.4s;grid-column:span 1;">
+            <div class="card-head">
+              <div class="card-head-icon red">🗺</div>
+              <div class="card-head-text">
+                <h3>Geolocation</h3>
+                <p>Approximate location</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="map-wrap">
+                <div id="map"></div>
+                <div class="map-overlay" id="mapOverlay">📍 Awaiting data…</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Completeness (Donut) -->
+          <div class="card" style="animation-delay:0.5s;">
+            <div class="card-head">
+              <div class="card-head-icon green">📊</div>
+              <div class="card-head-text">
+                <h3>Data Completeness</h3>
+                <p>Field availability</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrap">
+                <canvas id="chartDonut"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Radar -->
+          <div class="card" style="animation-delay:0.6s;">
+            <div class="card-head">
+              <div class="card-head-icon cyan">📈</div>
+              <div class="card-head-text">
+                <h3>Field Distribution</h3>
+                <p>Data point radar</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrap">
+                <canvas id="chartRadar"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- All Records (Expandable) -->
+        <section id="recordsSection">
+          <div class="section-title">
+            📋 All Records <span class="tag amber" id="recordsCount">0</span>
+          </div>
+          <div id="recordsList"></div>
+        </section>
+
+      </div><!-- /dashboard -->
+
+      <!-- ═══════ COMPARISON VIEW ═══════ -->
+      <div id="comparisonView">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+          <div class="section-title" style="margin-bottom:0;">🔀 Comparison View</div>
+          <button class="topbar-btn" onclick="closeComparison()">← Back to Dashboard</button>
+        </div>
+        <div id="compareCards" class="compare-cards"></div>
+        <div class="section-title">📊 Field Comparison Matrix</div>
+        <div class="compare-table-wrap">
+          <table class="compare-table" id="compareSummaryTable"></table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ═══════ HISTORY PANEL ═══════ -->
+  <div class="history-backdrop" id="historyBackdrop" onclick="toggleHistory()"></div>
+  <aside class="history-panel" id="historyPanel">
+    <div class="hp-header">
+      <h3>📜 Search History</h3>
+      <div class="hp-actions">
+        <button class="hp-btn" id="compareBtn" disabled onclick="compareSelected()">🔀 Compare</button>
+        <button class="hp-btn danger" onclick="clearHistory()">🗑 Clear</button>
+        <button class="hp-btn" onclick="toggleHistory()">✕</button>
+      </div>
+    </div>
+    <div id="historyEmpty" class="history-empty">
+      <div class="he-icon">📭</div>
+      <p>No searches yet.<br>Enter a number above to start.</p>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </aside>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    function showDashboard() {
+      document.getElementById('comparisonView').classList.remove('active');
+      if (currentRecords.length > 0) document.getElementById('dashboard').classList.add('active');
+      document.getElementById('historyPanel').classList.remove('open');
+      document.getElementById('historyBackdrop').classList.remove('active');
+      document.querySelector('.sidebar').classList.remove('open');
+    }
+  </script>
+  <script src="app.js"></script>
+</body>
+
+</html>
